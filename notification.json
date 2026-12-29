@@ -1,0 +1,9 @@
+{
+  "QueueConfigurations": [
+    {
+      "Id": "object-created",
+      "QueueArn": "arn:rustfs:sqs:us-east-1:primary:webhook",
+      "Events": ["s3:ObjectCreated:*"]
+    }
+  ]
+}

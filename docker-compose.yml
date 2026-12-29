@@ -1,0 +1,40 @@
+services:
+  object-store:
+    image: rustfs/rustfs:latest
+    container_name: docuaudit-object-store
+
+    ports:
+      - "9000:9000"
+
+    environment:
+      RUSTFS_ROOT_USER: ${RUSTFS_ROOT_USER}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
+
+      RUSTFS_CORS_ALLOWED_ORIGINS: "http://localhost:5173,http://127.0.0.1:5173"
+
+      RUSTFS_NOTIFY_ENABLE: "true"
+      RUSTFS_NOTIFY_WEBHOOK_ENABLE_PRIMARY: "on"
+
+      RUSTFS_NOTIFY_WEBHOOK_ENDPOINT_PRIMARY: "http://host.docker.internal:8000/api/v1/webhooks/storage/object-created"
+
+      RUSTFS_NOTIFY_WEBHOOK_QUEUE_DIR_PRIMARY: "/data/notify-queue/primary"
+
+      RUSTFS_OUTBOUND_ALLOW_ORIGINS: "http://host.docker.internal:8000"
+
+
+    volumes:
+      - rustfs_data:/data
+      - rustfs_notify_queue:/data/notify-queue
+
+    restart: unless-stopped
+
+    networks:
+      - docaudit_net
+
+volumes:
+  rustfs_data:
+  rustfs_notify_queue:
+
+networks:
+  docaudit_net:
+    driver: bridge

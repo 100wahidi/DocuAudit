@@ -1,2 +1,6 @@
 
 .idea/
+.env
+modules/retrieval/credentials/*.json
+__pycache__/
+*.pyc
