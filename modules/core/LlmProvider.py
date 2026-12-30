@@ -10,6 +10,8 @@ from groq import (
     Groq,
     RateLimitError,
 )
+from modules.core.Secrets import Settings
+
 
 
 class GroqProvider:
@@ -40,14 +42,15 @@ class GroqProvider:
 
     def __init__(
         self,
-        api_key: str | None = None,
+        settings: Settings,
         *,
         models: Sequence[str] | None = None,
         max_retries: int = 3,
         base_delay: float = 1.0,
         timeout: float = 60.0,
     ) -> None:
-        self.api_key = api_key 
+        self.settings=settings
+        self.api_key = self.settings.GROQ_API_KEY
         if not self.api_key:
             raise ValueError("GROQ_API_KEY is required.")
 

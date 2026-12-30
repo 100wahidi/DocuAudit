@@ -3,7 +3,7 @@ import uuid
 import pymupdf
 from qdrant_client import models
 from qdrant_client.models import Document
-from modules.core.DenseDB import VectorDBase
+from modules.core.DenseDB import QdrantProvider
 from modules.core.Secrets import Settings
 
 # Deterministic namespace for idempotent point IDs (DDIA Ch. 1: Derived Data)
@@ -24,7 +24,7 @@ class Ingestion:
     sparse_embedding_model = "qdrant/bm25"
     late_interaction_embedding_model = "answerdotai/answerai-colbert-small-v1"
     
-    def __init__(self, vectorDB:VectorDBase):
+    def __init__(self, vectorDB:QdrantProvider):
         self.QdrantDB = vectorDB
     
     @staticmethod
@@ -78,6 +78,7 @@ class Ingestion:
         end_page:int,
         batch_id:str,
         document_id: str,
+        document_name:str
     ):   
         """CPU-bound text extraction + PointStruct construction for a single page range."""
         Client = self.QdrantDB.client
@@ -113,6 +114,7 @@ class Ingestion:
                                                 },
                                                 payload={
                                                     "document_id": document_id,
+                                                    "document_name":document_name,
                                                     "batch_id": str(batch_id),
                                                     "page_num": page_num,
                                                     "chunk_idx": chunk_indx,

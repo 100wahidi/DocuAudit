@@ -41,7 +41,7 @@ async def create_presigned_targets(
     for item in payload.files:
         doc_id = str(uuid4())
         safe_name = sanitize_filename(item.filename)
-        object_key = f"tenants/{user_id}/batches/{batch_id}/{doc_id}_{safe_name}"
+        object_key = f"tenants/{user_id}/batches/{batch_id}/{doc_id}/{safe_name}"
 
         rows.append(
             {

@@ -61,7 +61,6 @@ async def probe_webhook() -> Response:
 async def receive_webhook(
     request: Request,
     session: AsyncSession = Depends(get_db),
-    user: Any = Depends(get_current_user),
 ) -> dict[str, Any]:
     # _verify_webhook_token(x_webhook_token, getattr(settings, "WEBHOOK_SHARED_SECRET", None))
     raw_bytes = await request.body()

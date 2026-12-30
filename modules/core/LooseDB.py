@@ -16,6 +16,8 @@ class User(SQLModel, table=True):
         default_factory=lambda: datetime.now(timezone.utc),
         sa_column=Column(DateTime(timezone=True), nullable=False),
     )
+    __table_args__ = {"extend_existing": True} # < new
+
 
 class Document(SQLModel, table=True):
     __tablename__ = "documents"
@@ -28,5 +30,7 @@ class Document(SQLModel, table=True):
     status: str = Field(default="pending", max_length=32)  # pending | queued | processing | ingested | failed
     version: int = Field(default=1)
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    __table_args__ = {"extend_existing": True} # < new
+
 
 

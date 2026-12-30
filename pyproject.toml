@@ -35,4 +35,5 @@ dependencies = [
     "sqlmodel>=0.0.53",
     "uuid>=1.30",
     "uvicorn>=0.54.0",
+    "pytest>=9.2.0",
 ]

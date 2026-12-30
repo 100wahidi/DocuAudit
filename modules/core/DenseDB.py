@@ -2,11 +2,7 @@ from qdrant_client import QdrantClient, models
 from modules.core.Secrets import Settings
 
 
-class VectorDBase:
-    
-    dense_embedding_model = "sentence-transformers/all-MiniLM-L6-v2"
-    sparse_embedding_model = "qdrant/bm25"
-    late_interaction_embedding_model = "answerdotai/answerai-colbert-small-v1"
+class QdrantProvider:
 
     def __init__(
         self,

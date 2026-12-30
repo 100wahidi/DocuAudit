@@ -6,7 +6,7 @@ from celery import shared_task
 from modules.storage.service import StorageService
 from modules.storage.IngestionService import Ingestion
 from modules.core.Secrets import Settings
-from modules.core.DenseDB import VectorDBase
+from modules.core.DenseDB import QdrantProvider
 
 
 
@@ -28,7 +28,7 @@ def _build_services() -> tuple[StorageService, Ingestion]:
     storage = StorageService(settings=settings)
 
 
-    vector_db = VectorDBase(settings)
+    vector_db = QdrantProvider(settings)
 
 
     ingestion = Ingestion(vector_db)
@@ -61,6 +61,7 @@ def parse_and_ingest_document(
     started = time.perf_counter()
     task_id = self.request.id
     attempt = self.request.retries + 1
+    document_name=object_key.split("/")[-1]
 
     total_pages = 0
     batch_count = 0
@@ -151,6 +152,7 @@ def parse_and_ingest_document(
                     start_page=start_page,
                     end_page=end_page,
                     document_id=document_id,
+                    document_name=document_name,
                     batch_id=batch_id,
                 )
 
