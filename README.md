@@ -25,29 +25,9 @@ DocuAudit uses an asynchronous, event-driven upload and ingestion architecture�
 
 ## Core Architecture
 
-```text
-Client (React Batch UI)
-  │
-  ├── 1. POST /uploads/initiate (metadata, batch_id, tenant_id, user_id)
-  ▼
-FastAPI API ──► PostgreSQL (documents: PENDING, scoped by user_id & tenant_id)
-  │
-  ├── 2. Presigned PUT URLs (scoped object keys, short TTL)
-  ▼
-RustFS / S3 Object Store (docaudit-documents)
-  │
-  ├── 3. ObjectCreated event ──► POST /webhooks/object-created
-  ▼
-Redis Broker ──► 4. Celery workers (workers.celery_app:celery_app, queue: q.parse)
-                        │
-                        ├── 5. PyMuPDF extraction (30-page batches, 900-char chunks, 150 overlap)
-                        └── 6. Qdrant upsert (dense + qdrant/bm25 + answerdotai/answerai-colbert-small-v1)
-                                │
-                                ▼
-PostgreSQL (documents: UPLOADED -> PROCESSING -> INDEXED | FAILED + error_message)
-  ▲
-  └── 7. GET /batches/{batch_id}/status  |  POST /query (scoped doc_ids -> Retrieval -> GenerationService)
-```
+<img width="941" height="365" alt="image" src="https://github.com/user-attachments/assets/91180cd4-fa0e-4d5f-8276-ca727acf223f" />
+
+
 
 DocuAudit separates four planes:
 - **Control plane:** FastAPI + PostgreSQL state machine (auth, ownership, quotas, durable status).
