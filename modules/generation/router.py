@@ -38,10 +38,7 @@ async def generate_answer(query:Question,
     if not document_ids:
         print("logger for no documents yet")
     retrival_service._build_doc_filter(document_ids)
-    print(document_ids)
-    return "test"
-    
-    
+
     
     
     
