@@ -20,19 +20,6 @@ DocuAudit uses an **asynchronous, event-driven upload pipeline** adapted from Ge
 
 ## Architecture Flow
 
-```text
-Client (Batch UI)
-  │
-  ├── 1. POST /uploads/initiate (metadata, tenant_id, user_id)
-  ▼
-FastAPI API ──► PostgreSQL (documents: PENDING, scoped by user_id & tenant_id)
-  │
-  ├── 2. Presigned PUT URLs
-  ▼
-RustFS / S3 Object Store ── 3. ObjectCreated event ──► Webhook ──► Redis (Celery q.parse)
-                                                                        │
-                                                                        ▼
-                                                              Celery Workers (PyMuPDF + Qdrant)
-                                                                        │
-                                                                        ▼
-Client ◄── 5. Status / Document IDs ◄── PostgreSQL (INDEXED / FAILED + error_message)
+<img width="942" height="364" alt="image" src="https://github.com/user-attachments/assets/e041d018-7729-4eea-b5a8-304f6a890952" />
+
+
