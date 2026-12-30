@@ -1,25 +1,35 @@
-# Resilient Multi-File Upload & Ingestion Architecture
+# Application of Resilient Multi-File Upload Architecture to RAG Document Ingestion
 
-DocuAudit uses an **asynchronous, event-driven upload pipeline** adapted from Gerardo Perrucci's [Resilient Multi-File Upload Architecture](https://www.gperrucci.com/blog/engineering/resilient-multi-file-upload-architecture) (published January 31, 2026). Rather than streaming `multipart/form-data` batches through application threads or coupling ingestion to a single HTTP request, the architecture moves binary transfers out of the API control plane, isolates per-file failures, and tracks durable upload/indexing state across the stack.
+DocuAudit applies an asynchronous, event-driven upload and ingestion pipeline—adapted from Gerardo Perrucci's [Resilient Multi-File Upload Architecture](https://www.gperrucci.com/blog/engineering/resilient-multi-file-upload-architecture)—to ingest PDFs and enterprise documents into **Qdrant** without routing binary streams through FastAPI or losing per-file status during batch runs. Clients negotiate short-lived presigned URLs, upload directly to **RustFS** (`docaudit-documents`), trigger ingestion via `/object-created`, buffer work on **Redis / Celery** (`q.parse`), and track document lifecycle states in **PostgreSQL** before hybrid indexing.
 
-## Core Design Pattern (Steps A–G Adapted to DocuAudit)
+## Pipeline Steps (Mapped to DocuAudit)
 
-1. **Upload Handshake & State Initialization (Steps A & F — `POST /uploads/initiate`)**
-   - Following the presigned-URL handshake pattern, clients send metadata (names, sizes, batch/tenant scope) rather than raw binaries.
-   - FastAPI validates quotas and `user_id` / `tenant_id` ownership, writes a durable `PENDING` record in PostgreSQL (`file_id`, `batch_id`, `user_id`, `tenant_id`, `status`, `error_message`), and returns short-lived, scope-bound presigned `PUT` URLs.
-2. **Direct Object Store Transfer (Step B — RustFS / S3-Compatible)**
-   - Clients `PUT` files directly to the object store, keeping API RAM and worker threads free of multi-megabyte streams.
-3. **Infrastructure-Driven Event Triggering (Step C — `/object-created`)**
-   - Consistent with Perrucci's preference for object-store notifications over client `POST /upload-complete` callbacks (which fail if a user closes the browser right after upload), bucket events trigger webhook intake so completed objects are not silently stranded.
-4. **Queue Buffering & Retry Control (Step D — Redis / Celery)**
-   - Intake enqueues idempotent parsing jobs onto Redis/Celery (`q.parse`) to smooth traffic spikes and decouple ingress from CPU-heavy work.
-5. **Isolated Workers & Vector Indexing (Step E — `PyMuPDF` + Qdrant)**
-   - Separate worker processes download objects, run validation/parsing, and upsert dense, sparse (`qdrant/bm25`), and late-interaction (`answerdotai/answerai-colbert-small-v1`) vectors into Qdrant with `document_name`, `page_num`, `idx`, and `tenant_id` payloads.
-6. **Closing the Loop (Step G — Status Polling / Read Models)**
-   - The frontend reads persisted per-file states (`PENDING`, `PROCESSING`, `COMPLETED` / `INDEXED`, `FAILED`, plus `error_message`) from the backend rather than in-memory state.
+### Step A — Upload Handshake (`POST /uploads/initiate`)
+The client sends file metadata (`filename`, `size_bytes`, `batch_id`, `tenant_id`) instead of raw bytes. FastAPI checks quotas and `user_id` / `tenant_id` scope, inserts `PENDING` rows in `documents`, and returns presigned `PUT` URLs scoped to deterministic object keys (`tenants/{tenant_id}/batches/{batch_id}/{document_id}/{filename}`).
 
-## Architecture Flow
+### Step B — Direct Object Store Transfer (`PUT` to RustFS)
+The client uploads directly to the RustFS S3-compatible endpoint (`http://object-store:9000` inside Docker Compose, or `http://localhost:9000` for host-side calls), keeping FastAPI memory and worker threads off multi-megabyte transfers.
 
-<img width="942" height="364" alt="image" src="https://github.com/user-attachments/assets/e041d018-7729-4eea-b5a8-304f6a890952" />
+```python
+import boto3
+from botocore.config import Config
 
+s3_client = boto3.client(
+    "s3",
+    endpoint_url="http://object-store:9000",  # use http://localhost:9000 on host
+    aws_access_key_id="RUSTFS_ACCESS_KEY",
+    aws_secret_access_key="RUSTFS_SECRET_KEY",
+    config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),
+    region_name="us-east-1",
+)
+
+presigned_put_url = s3_client.generate_presigned_url(
+    ClientMethod="put_object",
+    Params={
+        "Bucket": "docaudit-documents",
+        "Key": "tenants/t_01/batches/b_01/doc_01/contract.pdf",
+        "ContentType": "application/pdf",
+    },
+    ExpiresIn=300,
+)
 
